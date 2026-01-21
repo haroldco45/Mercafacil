@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>POS Abarrotes Pro</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { --primary: #2c3e50; --accent: #27ae60; --warning: #f39c12; --danger: #e74c3c; --bg: #f4f7f6; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { margin: 0; background: var(--bg); padding: 10px; padding-bottom: 30px; }
+        .card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .tabs { display: flex; gap: 5px; margin-bottom: 15px; overflow-x: auto; padding-bottom: 5px; }
+        .tab-btn { padding: 10px 15px; border: none; border-radius: 20px; background: #ddd; white-space: nowrap; font-weight: bold; cursor: pointer; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .header-factura { border-bottom: 2px solid var(--primary); margin-bottom: 10px; }
+        .input-inline { border: none; width: 100%; padding: 3px; outline: none; font-size: 14px; }
+        .store-name { font-size: 20px; font-weight: bold; color: var(--primary); }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 450px; }
+        th { background: #eee; padding: 8px; font-size: 11px; text-align: left; }
+        td { padding: 8px; border-bottom: 1px solid #eee; font-size: 12px; }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-weight: bold; margin-top: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-sm { padding: 6px 10px; font-size: 14px; width: auto; margin: 0; }
+        .btn-blue { background: #3498db; color: white; }
+        .btn-green { background: var(--accent); color: white; }
+        .btn-orange { background: var(--warning); color: white; }
+        .btn-red { background: var(--danger); color: white; }
+        .search-box { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; }
+        .modal-content { background: white; margin: 5% auto; width: 95%; max-width: 500px; padding: 20px; border-radius: 15px; max-height: 90vh; overflow-y: auto; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
+        @media print { .no-print { display: none !important; } }
+    </style>
+</head>
+<body>
+
+    <div class="tabs no-print">
+        <button class="tab-btn active" onclick="showSection('vendedor')">🛒 Venta</button>
+        <button class="tab-btn" onclick="showSection('clientes')">👥 Clientes</button>
+        <button class="tab-btn" onclick="showSection('productos')">📦 Productos</button>
+        <button class="tab-btn" onclick="showSection('historial')">📜 Historial</button>
+        <button class="tab-btn" onclick="showSection('backup')" style="background:#8e44ad; color:white;">💾 Backup</button>
+    </div>
+
+    <div id="vendedor" class="section active">
+        <div class="card" id="area-factura">
+            <div class="header-factura">
+                <input type="text" class="input-inline store-name" id="st-nombre" placeholder="Nombre de la Tienda" oninput="saveConfig()">
+                <input type="text" class="input-inline" id="st-dir" placeholder="Dirección" oninput="saveConfig()">
+                <input type="text" class="input-inline" id="st-tel" placeholder="Celular" oninput="saveConfig()">
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-top:10px; background:#f8f9fa; padding:8px; border-radius:5px;">
+                    <span>FACTURA: <b id="fac-nro">0001</b></span>
+                    <span id="fac-fecha"></span>
+                </div>
+            </div>
+
+            <div style="padding: 10px 0; border-bottom: 1px solid #eee;">
+                <button class="btn no-print" style="background:#eee; font-size:12px; padding:8px;" onclick="abrirModalCli()">🔍 Seleccionar Cliente</button>
+                <div id="cli-info-display" style="margin-top:10px; font-size:13px; line-height:1.4;">
+                    <b id="disp-cli-nom">Cliente: Ocasional</b><br>
+                    <span id="disp-cli-tel">Cel: ---</span> | <span id="disp-cli-dir">Dir: ---</span><br>
+                    <span id="disp-cli-ciu">Ciudad: ---</span>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead><tr><th>Producto</th><th>U.M</th><th width="40">Cant</th><th>V.Unit</th><th>Sub</th><th class="no-print"></th></tr></thead>
+                    <tbody id="cuerpo-venta"></tbody>
+                </table>
+            </div>
+
+            <div style="text-align: right; margin-top: 15px; font-size: 20px;">
+                <b>TOTAL: $<span id="gran-total">0</span></b>
+            </div>
+        </div>
+
+        <div class="no-print">
+            <button class="btn btn-blue" onclick="abrirModalProd()">+ AÑADIR PRODUCTO</button>
+            <button class="btn btn-orange" onclick="generarPDF()">📥 PDF / IMPRIMIR</button>
+            <button class="btn btn-green" onclick="enviarWhatsAppVenta()">💬 ENVIAR WHATSAPP</button>
+            <button class="btn btn-green" style="background:#16a085" onclick="finalizarFactura()">✅ FINALIZAR Y GUARDAR</button>
+        </div>
+    </div>
+
+    <div id="clientes" class="section">
+        <div class="card">
+            <h3>👥 Registro de Clientes</h3>
+            <input type="text" id="cli-n" placeholder="Nombre Completo" class="btn" style="text-align:left; background:#fff; border:1px solid #ddd; color:#333;">
+            <input type="text" id="cli-t" placeholder="Celular" class="btn" style="text-align:left; background:#fff; border:1px solid #ddd; color:#333;">
+            <input type="text" id="cli-d" placeholder="Dirección" class="btn" style="text-align:left; background:#fff; border:1px solid #ddd; color:#333;">
+            <input type="text" id="cli-c" placeholder="Ciudad" class="btn" style="text-align:left; background:#fff; border:1px solid #ddd; color:#333;">
+            <button class="btn btn-green" id="btn-save-cli" onclick="guardarCliente()">Guardar Cliente</button>
+            <hr>
+            <input type="text" id="search-cli-list" class="search-box" placeholder="Filtrar clientes..." oninput="renderTodo()">
+            <div id="lista-clientes-base"></div>
+        </div>
+    </div>
+
+    <div id="productos" class="section">
+        <div class="card">
+            <h3>📦 Catálogo de Productos</h3>
+            <input type="text" id="p-n" placeholder="Nombre del Producto" class="btn" style="text-align:left; background:#fff; border:1px solid #ddd; color:#333;">
+            <input type="text" id="p-m" placeholder="Unidad de Medida" class="btn" style="text-align:left; background:#fff; border:1px solid #ddd; color:#333;">
+            <input type="number" id="p-p" placeholder="Precio $" class="btn" style="text-align:left; background:#fff; border:1px solid #ddd; color:#333;">
+            <button class="btn btn-blue" id="btn-save-prod" onclick="guardarProducto()">Guardar Producto</button>
+            <hr>
+            <input type="text" id="search-prod-list" class="search-box" placeholder="Filtrar productos..." oninput="renderTodo()">
+            <div id="lista-productos-base"></div>
+        </div>
+    </div>
+
+    <div id="historial" class="section">
+        <div class="card">
+            <h3>📜 Historial de Ventas</h3>
+            <div id="lista-historial"></div>
+            <button class="btn btn-red" onclick="resetFacturas()" style="margin-top:20px;">Borrar Historial</button>
+        </div>
+    </div>
+
+    <div id="backup" class="section">
+        <div class="card">
+            <h3>💾 Backup / Respaldo</h3>
+            <button class="btn btn-blue" onclick="exportarBackup()">📤 Descargar Copia de Seguridad</button>
+            <hr>
+            <input type="file" id="importFile" class="btn" style="background:#fff; border:1px solid #ddd;">
+            <button class="btn btn-orange" onclick="importarBackup()">📥 Restaurar desde Archivo</button>
+        </div>
+    </div>
+
+    <div id="modal-cli" class="modal" onclick="cerrarModalCli()"><div class="modal-content" onclick="event.stopPropagation()">
+        <h3>Seleccionar Cliente</h3>
+        <input type="text" id="search-cli-modal" class="search-box" placeholder="Buscar cliente..." oninput="filtrarCliModal()">
+        <div id="m-cli-list"></div>
+        <button class="btn" onclick="cerrarModalCli()" style="background:#eee;">Cancelar</button>
+    </div></div>
+
+    <div id="modal-prod" class="modal" onclick="cerrarModalProd()"><div class="modal-content" onclick="event.stopPropagation()">
+        <h3>Añadir Producto</h3>
+        <input type="text" id="search-prod-modal" class="search-box" placeholder="Buscar producto..." oninput="filtrarProdModal()">
+        <div id="m-prod-list"></div>
+        <button class="btn" onclick="cerrarModalProd()" style="background:#eee;">Cancelar</button>
+    </div></div>
+
+    <div id="pdf-template" style="display:none;"></div>
+
+<script>
+    let db_prod = JSON.parse(localStorage.getItem('pos_prods')) || [];
+    let db_cli = JSON.parse(localStorage.getItem('pos_clis')) || [];
+    let db_hist = JSON.parse(localStorage.getItem('pos_hist')) || [];
+    let nro = parseInt(localStorage.getItem('pos_nro')) || 1;
+    let config = JSON.parse(localStorage.getItem('pos_cfg')) || {n:'', d:'', t:''};
+    
+    let clienteActual = { n: 'Ocasional', t: '---', d: '---', c: '---' };
+    let editIdxProd = null;
+    let editIdxCli = null;
+
+    window.onload = () => {
+        document.getElementById('fac-nro').innerText = String(nro).padStart(4, '0');
+        document.getElementById('fac-fecha').innerText = new Date().toLocaleString('es-CO');
+        document.getElementById('st-nombre').value = config.n;
+        document.getElementById('st-dir').value = config.d;
+        document.getElementById('st-tel').value = config.t;
+        renderTodo();
+    };
+
+    function showSection(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(window.event && window.event.target.classList.contains('tab-btn')) window.event.target.classList.add('active');
+    }
+
+    function saveConfig() {
+        config = { n: document.getElementById('st-nombre').value, d: document.getElementById('st-dir').value, t: document.getElementById('st-tel').value };
+        localStorage.setItem('pos_cfg', JSON.stringify(config));
+    }
+
+    // --- PRODUCTOS ---
+    function guardarProducto() {
+        const n=document.getElementById('p-n').value, m=document.getElementById('p-m').value, p=document.getElementById('p-p').value;
+        if(n && p) {
+            if(editIdxProd !== null) db_prod[editIdxProd] = {n,m,p};
+            else db_prod.push({n,m,p});
+            localStorage.setItem('pos_prods', JSON.stringify(db_prod));
+            editIdxProd = null; renderTodo(); limpiarPro();
+            document.getElementById('btn-save-prod').innerText = "Guardar Producto";
+        }
+    }
+    function preEditProd(i) {
+        editIdxProd = i; const p = db_prod[i];
+        document.getElementById('p-n').value=p.n; document.getElementById('p-m').value=p.m; document.getElementById('p-p').value=p.p;
+        document.getElementById('btn-save-prod').innerText = "Actualizar Producto";
+        showSection('productos');
+    }
+    function limpiarPro() { document.getElementById('p-n').value=''; document.getElementById('p-m').value=''; document.getElementById('p-p').value=''; }
+
+    // --- CLIENTES ---
+    function guardarCliente() {
+        const n=document.getElementById('cli-n').value, t=document.getElementById('cli-t').value, d=document.getElementById('cli-d').value, c=document.getElementById('cli-c').value;
+        if(n) {
+            if(editIdxCli !== null) db_cli[editIdxCli] = {n,t,d,c};
+            else db_cli.push({n,t,d,c});
+            localStorage.setItem('pos_clis', JSON.stringify(db_cli));
+            editIdxCli = null; renderTodo(); limpiarCli();
+            document.getElementById('btn-save-cli').innerText = "Guardar Cliente";
+        }
+    }
+    function preEditCli(i) {
+        editIdxCli = i; const c = db_cli[i];
+        document.getElementById('cli-n').value=c.n; document.getElementById('cli-t').value=c.t; document.getElementById('cli-d').value=c.d; document.getElementById('cli-c').value=c.c;
+        document.getElementById('btn-save-cli').innerText = "Actualizar Cliente";
+        showSection('clientes');
+    }
+    function limpiarCli() { document.getElementById('cli-n').value=''; document.getElementById('cli-t').value=''; document.getElementById('cli-d').value=''; document.getElementById('cli-c').value=''; }
+
+    // --- RENDER ---
+    function renderTodo() {
+        const sP = document.getElementById('search-prod-list').value.toLowerCase();
+        document.getElementById('lista-productos-base').innerHTML = db_prod.map((p, i) => {
+            if(!p.n.toLowerCase().includes(sP)) return '';
+            return `<div class="list-item"><span><b>${p.n}</b> (${p.m}) - $${p.p}</span> <div><button class="btn-sm btn-orange" onclick="preEditProd(${i})">✎</button> <button class="btn-sm btn-red" onclick="delP(${i})">X</button></div></div>`;
+        }).join('');
+
+        const sC = document.getElementById('search-cli-list').value.toLowerCase();
+        document.getElementById('lista-clientes-base').innerHTML = db_cli.map((c, i) => {
+            if(!c.n.toLowerCase().includes(sC)) return '';
+            return `<div class="list-item"><span><b>${c.n}</b> - ${c.t}</span> <div><button class="btn-sm btn-orange" onclick="preEditCli(${i})">✎</button> <button class="btn-sm btn-red" onclick="delC(${i})">X</button></div></div>`;
+        }).join('');
+
+        document.getElementById('lista-historial').innerHTML = db_hist.map((h, i) => `
+            <div class="card" style="border-left:5px solid var(--accent); padding:10px;">
+                <b>Fac #${h.n}</b> | ${h.f}<br><small>Cliente: ${h.c} | Total: $${h.t}</small>
+                <div style="display:flex; gap:5px; margin-top:5px;">
+                    <button class="btn btn-sm btn-orange" onclick="reimprimirPDF(${i})">PDF</button>
+                    <button class="btn btn-sm btn-green" onclick="reenviarWA(${i})">WhatsApp</button>
+                </div>
+            </div>`).reverse().join('');
+    }
+
+    function delP(i) { if(confirm("¿Eliminar?")) { db_prod.splice(i,1); localStorage.setItem('pos_prods', JSON.stringify(db_prod)); renderTodo(); } }
+    function delC(i) { if(confirm("¿Eliminar?")) { db_cli.splice(i,1); localStorage.setItem('pos_clis', JSON.stringify(db_cli)); renderTodo(); } }
+
+    // --- FILTROS MODAL ---
+    function filtrarCliModal() {
+        const val = document.getElementById('search-cli-modal').value.toLowerCase();
+        document.getElementById('m-cli-list').innerHTML = db_cli.filter(c => c.n.toLowerCase().includes(val)).map(c => `<div onclick="setCli('${c.n}','${c.t}','${c.d}','${c.c}')" style="padding:15px; border-bottom:1px solid #eee;"><b>${c.n}</b><br><small>${c.t}</small></div>`).join('');
+    }
+    function filtrarProdModal() {
+        const val = document.getElementById('search-prod-modal').value.toLowerCase();
+        document.getElementById('m-prod-list').innerHTML = db_prod.map((p, i) => {
+            if(!p.n.toLowerCase().includes(val)) return '';
+            return `<div onclick="addVentaByIndex(${i})" style="padding:15px; border-bottom:1px solid #eee;"><b>${p.n}</b> (${p.m}) - $${p.p}</div>`;
+        }).join('');
+    }
+
+    function setCli(n,t,d,c) { 
+        clienteActual = {n,t,d,c}; 
+        document.getElementById('disp-cli-nom').innerText = `Cliente: ${n}`;
+        document.getElementById('disp-cli-tel').innerText = `Cel: ${t}`;
+        document.getElementById('disp-cli-dir').innerText = `Dir: ${d}`;
+        document.getElementById('disp-cli-ciu').innerText = `Ciudad: ${c}`;
+        cerrarModalCli(); 
+    }
+
+    function addVentaByIndex(i) {
+        const p = db_prod[i];
+        const tb = document.getElementById('cuerpo-venta');
+        const row = tb.insertRow();
+        row.innerHTML = `<td class="v-n">${p.n}</td><td class="v-m">${p.m}</td><td><input type="number" value="1" oninput="calcV()" class="v-q" style="width:40px;"></td><td>$<span class="v-u">${p.p}</span></td><td>$<span class="v-s">${p.p}</span></td><td class="no-print" onclick="this.parentElement.remove();calcV()">❌</td>`;
+        cerrarModalProd(); calcV();
+    }
+
+    function calcV() {
+        let t = 0;
+        document.querySelectorAll('#cuerpo-venta tr').forEach(r => {
+            const q = r.querySelector('.v-q').value, u = r.querySelector('.v-u').innerText;
+            const s = q * u; r.querySelector('.v-s').innerText = s; t += s;
+        });
+        document.getElementById('gran-total').innerText = t.toLocaleString();
+    }
+
+    function finalizarFactura() {
+        if(!confirm("¿Desea cerrar y guardar esta factura?")) return;
+        const items = [];
+        document.querySelectorAll('#cuerpo-venta tr').forEach(r => {
+            items.push({ n: r.querySelector('.v-n').innerText, m: r.querySelector('.v-m').innerText, q: r.querySelector('.v-q').value, u: r.querySelector('.v-u').innerText, s: r.querySelector('.v-s').innerText });
+        });
+        db_hist.push({
+            n: String(nro).padStart(4, '0'), f: new Date().toLocaleString(),
+            c: clienteActual.n, ctel: clienteActual.t, cdir: clienteActual.d, cciu: clienteActual.c,
+            t: document.getElementById('gran-total').innerText, items: items
+        });
+        localStorage.setItem('pos_hist', JSON.stringify(db_hist));
+        nro++; localStorage.setItem('pos_nro', nro); location.reload();
+    }
+
+    function reimprimirPDF(idx) {
+        const h = db_hist[idx];
+        const temp = document.getElementById('pdf-template');
+        temp.style.display = 'block';
+        temp.innerHTML = `
+            <div style="padding:40px; background:white; color:black;">
+                <h1>${config.n}</h1><p>${config.d} | Cel: ${config.t}</p><hr>
+                <div style="display:flex; justify-content:space-between">
+                    <div><b>FACTURA #${h.n}</b><br>Fecha: ${h.f}</div>
+                    <div style="text-align:right"><b>CLIENTE:</b> ${h.c}<br>${h.cdir} - ${h.cciu}</div>
+                </div>
+                <table style="width:100%; border-collapse:collapse; margin-top:20px;">
+                    <thead style="background:#eee"><tr><th style="padding:10px;text-align:left">Producto</th><th>UM</th><th>Cant</th><th>Unit</th><th>Subtotal</th></tr></thead>
+                    <tbody>${h.items.map(it=>`<tr><td style="padding:10px;border-bottom:1px solid #ddd">${it.n}</td><td>${it.m}</td><td style="text-align:center">${it.q}</td><td style="text-align:right">$${it.u}</td><td style="text-align:right">$${it.s}</td></tr>`).join('')}</tbody>
+                </table>
+                <h2 style="text-align:right; margin-top:20px;">TOTAL: $${h.t}</h2>
+            </div>`;
+        html2pdf().from(temp).save().then(() => temp.style.display = 'none');
+    }
+
+    function generarPDF() { html2pdf().from(document.getElementById('area-factura')).save(); }
+    function abrirModalCli() { document.getElementById('modal-cli').style.display='block'; filtrarCliModal(); }
+    function abrirModalProd() { document.getElementById('modal-prod').style.display='block'; filtrarProdModal(); }
+    function cerrarModalCli() { document.getElementById('modal-cli').style.display='none'; }
+    function cerrarModalProd() { document.getElementById('modal-prod').style.display='none'; }
+    function exportarBackup() { const blob = new Blob([JSON.stringify({p:db_prod, c:db_cli, h:db_hist, n:nro, cf:config})], {type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`Backup.json`; a.click(); }
+    function importarBackup() { const f = document.getElementById('importFile').files[0]; const r = new FileReader(); r.onload=(e)=>{ const d=JSON.parse(e.target.result); localStorage.setItem('pos_prods',JSON.stringify(d.p)); localStorage.setItem('pos_clis',JSON.stringify(d.c)); localStorage.setItem('pos_hist',JSON.stringify(d.h)); localStorage.setItem('pos_nro',d.n); localStorage.setItem('pos_cfg',JSON.stringify(d.cf)); location.reload(); }; r.readAsText(f); }
+    function resetFacturas() { if(confirm("¿Borrar historial?")) { db_hist=[]; localStorage.setItem('pos_hist', '[]'); renderTodo(); } }
+
+    // --- WHATSAPP DETALLADO ---
+    function enviarWhatsAppVenta() {
+        let msg = `*${config.n}*\nFac #${nro}\nCliente: ${clienteActual.n}\n------------------\n`;
+        document.querySelectorAll('#cuerpo-venta tr').forEach(r => {
+            msg += `• ${r.querySelector('.v-n').innerText} (${r.querySelector('.v-m').innerText}) x${r.querySelector('.v-q').value} = $${r.querySelector('.v-s').innerText}\n`;
+        });
+        msg += `------------------\n*TOTAL: $${document.getElementById('gran-total').innerText}*`;
+        window.open(`https://wa.me/573205070881?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function reenviarWA(idx) {
+        const h = db_hist[idx];
+        let msg = `*${config.n}*\nFac #${h.n}\nCliente: ${h.c}\n------------------\n`;
+        h.items.forEach(it => {
+            msg += `• ${it.n} (${it.m}) x${it.q} = $${it.s}\n`;
+        });
+        msg += `------------------\n*TOTAL: $${h.t}*`;
+        window.open(`https://wa.me/573205070881?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+</script>
+</body>
+</html>
