@@ -179,7 +179,6 @@
         localStorage.setItem('pos_cfg', JSON.stringify(config));
     }
 
-    // --- PRODUCTOS ---
     function guardarProducto() {
         const n=document.getElementById('p-n').value, m=document.getElementById('p-m').value, p=document.getElementById('p-p').value;
         if(n && p) {
@@ -198,7 +197,6 @@
     }
     function limpiarPro() { document.getElementById('p-n').value=''; document.getElementById('p-m').value=''; document.getElementById('p-p').value=''; }
 
-    // --- CLIENTES ---
     function guardarCliente() {
         const n=document.getElementById('cli-n').value, t=document.getElementById('cli-t').value, d=document.getElementById('cli-d').value, c=document.getElementById('cli-c').value;
         if(n) {
@@ -217,7 +215,6 @@
     }
     function limpiarCli() { document.getElementById('cli-n').value=''; document.getElementById('cli-t').value=''; document.getElementById('cli-d').value=''; document.getElementById('cli-c').value=''; }
 
-    // --- RENDER ---
     function renderTodo() {
         const sP = document.getElementById('search-prod-list').value.toLowerCase();
         document.getElementById('lista-productos-base').innerHTML = db_prod.map((p, i) => {
@@ -244,7 +241,6 @@
     function delP(i) { if(confirm("¿Eliminar?")) { db_prod.splice(i,1); localStorage.setItem('pos_prods', JSON.stringify(db_prod)); renderTodo(); } }
     function delC(i) { if(confirm("¿Eliminar?")) { db_cli.splice(i,1); localStorage.setItem('pos_clis', JSON.stringify(db_cli)); renderTodo(); } }
 
-    // --- FILTROS MODAL ---
     function filtrarCliModal() {
         const val = document.getElementById('search-cli-modal').value.toLowerCase();
         document.getElementById('m-cli-list').innerHTML = db_cli.filter(c => c.n.toLowerCase().includes(val)).map(c => `<div onclick="setCli('${c.n}','${c.t}','${c.d}','${c.c}')" style="padding:15px; border-bottom:1px solid #eee;"><b>${c.n}</b><br><small>${c.t}</small></div>`).join('');
@@ -270,14 +266,16 @@
         const p = db_prod[i];
         const tb = document.getElementById('cuerpo-venta');
         const row = tb.insertRow();
-        row.innerHTML = `<td class="v-n">${p.n}</td><td class="v-m">${p.m}</td><td><input type="number" value="1" oninput="calcV()" class="v-q" style="width:40px;"></td><td>$<span class="v-u">${p.p}</span></td><td>$<span class="v-s">${p.p}</span></td><td class="no-print" onclick="this.parentElement.remove();calcV()">❌</td>`;
+        // CAMBIO: Se cambió el span v-u por un input editable
+        row.innerHTML = `<td class="v-n">${p.n}</td><td class="v-m">${p.m}</td><td><input type="number" value="1" oninput="calcV()" class="v-q" style="width:40px;"></td><td>$<input type="number" value="${p.p}" oninput="calcV()" class="v-u" style="width:70px;"></td><td>$<span class="v-s">${p.p}</span></td><td class="no-print" onclick="this.parentElement.remove();calcV()">❌</td>`;
         cerrarModalProd(); calcV();
     }
 
     function calcV() {
         let t = 0;
         document.querySelectorAll('#cuerpo-venta tr').forEach(r => {
-            const q = r.querySelector('.v-q').value, u = r.querySelector('.v-u').innerText;
+            // CAMBIO: Ahora obtiene el valor (.value) del input v-u en lugar del innerText
+            const q = r.querySelector('.v-q').value, u = r.querySelector('.v-u').value;
             const s = q * u; r.querySelector('.v-s').innerText = s; t += s;
         });
         document.getElementById('gran-total').innerText = t.toLocaleString();
@@ -287,7 +285,8 @@
         if(!confirm("¿Desea cerrar y guardar esta factura?")) return;
         const items = [];
         document.querySelectorAll('#cuerpo-venta tr').forEach(r => {
-            items.push({ n: r.querySelector('.v-n').innerText, m: r.querySelector('.v-m').innerText, q: r.querySelector('.v-q').value, u: r.querySelector('.v-u').innerText, s: r.querySelector('.v-s').innerText });
+            // CAMBIO: Se ajustó para capturar el valor del input de precio unitario
+            items.push({ n: r.querySelector('.v-n').innerText, m: r.querySelector('.v-m').innerText, q: r.querySelector('.v-q').value, u: r.querySelector('.v-u').value, s: r.querySelector('.v-s').innerText });
         });
         db_hist.push({
             n: String(nro).padStart(4, '0'), f: new Date().toLocaleString(),
@@ -327,7 +326,6 @@
     function importarBackup() { const f = document.getElementById('importFile').files[0]; const r = new FileReader(); r.onload=(e)=>{ const d=JSON.parse(e.target.result); localStorage.setItem('pos_prods',JSON.stringify(d.p)); localStorage.setItem('pos_clis',JSON.stringify(d.c)); localStorage.setItem('pos_hist',JSON.stringify(d.h)); localStorage.setItem('pos_nro',d.n); localStorage.setItem('pos_cfg',JSON.stringify(d.cf)); location.reload(); }; r.readAsText(f); }
     function resetFacturas() { if(confirm("¿Borrar historial?")) { db_hist=[]; localStorage.setItem('pos_hist', '[]'); renderTodo(); } }
 
-    // --- WHATSAPP DETALLADO ---
     function enviarWhatsAppVenta() {
         let msg = `*${config.n}*\nFac #${nro}\nCliente: ${clienteActual.n}\n------------------\n`;
         document.querySelectorAll('#cuerpo-venta tr').forEach(r => {
