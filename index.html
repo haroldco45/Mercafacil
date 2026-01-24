@@ -29,10 +29,10 @@
         .btn-green { background: var(--accent); color: white; }
         .btn-orange { background: var(--warning); color: white; }
         .btn-red { background: var(--danger); color: white; }
-        .search-box { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px; }
+        .search-box { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; }
         .modal-content { background: white; margin: 5% auto; width: 95%; max-width: 500px; padding: 20px; border-radius: 15px; max-height: 90vh; overflow-y: auto; }
-        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; }
         @media print { .no-print { display: none !important; } }
     </style>
 </head>
@@ -47,7 +47,7 @@
     </div>
 
     <div id="vendedor" class="section active">
-        <div class="card" id="area-factura">
+        <div class="card" id="area-factura-main">
             <div class="header-factura">
                 <input type="text" class="input-inline store-name" id="st-nombre" placeholder="Nombre Tienda" oninput="saveConfig()">
                 <input type="text" class="input-inline" id="st-dir" placeholder="Dirección" oninput="saveConfig()">
@@ -80,30 +80,33 @@
             <button class="btn btn-orange" onclick="imprimirFacturaLimpia()">📥 PDF / IMPRIMIR</button>
             <button class="btn btn-green" onclick="enviarWhatsAppVenta()">💬 WHATSAPP</button>
             <button class="btn btn-green" style="background:#16a085" id="btn-finalizar" onclick="finalizarFactura()">✅ FINALIZAR Y GUARDAR</button>
-            <button class="btn btn-red" id="btn-cancelar-edit" style="display:none;" onclick="location.reload()">❌ CANCELAR EDICIÓN</button>
         </div>
     </div>
 
     <div id="clientes" class="section">
         <div class="card">
-            <h3>👥 Clientes</h3>
+            <h3>👥 Registro de Clientes</h3>
             <input type="text" id="cli-n" placeholder="Nombre Completo" class="search-box">
             <input type="text" id="cli-t" placeholder="Celular" class="search-box">
             <input type="text" id="cli-d" placeholder="Dirección" class="search-box">
             <input type="text" id="cli-c" placeholder="Ciudad" class="search-box">
             <button class="btn btn-green" id="btn-save-cli" onclick="guardarCliente()">Guardar Cliente</button>
-            <hr><div id="lista-clientes-base"></div>
+            <hr>
+            <input type="text" id="search-cli-list" class="search-box" placeholder="Filtrar lista de clientes..." oninput="renderTodo()">
+            <div id="lista-clientes-base"></div>
         </div>
     </div>
 
     <div id="productos" class="section">
         <div class="card">
-            <h3>📦 Catálogo</h3>
-            <input type="text" id="p-n" placeholder="Producto" class="search-box">
+            <h3>📦 Catálogo de Productos</h3>
+            <input type="text" id="p-n" placeholder="Nombre Producto" class="search-box">
             <input type="text" id="p-m" placeholder="U.M" class="search-box">
             <input type="number" id="p-p" placeholder="Precio" class="search-box">
             <button class="btn btn-blue" id="btn-save-prod" onclick="guardarProducto()">Guardar Producto</button>
-            <hr><div id="lista-productos-base"></div>
+            <hr>
+            <input type="text" id="search-prod-list" class="search-box" placeholder="Filtrar catálogo..." oninput="renderTodo()">
+            <div id="lista-productos-base"></div>
         </div>
     </div>
 
@@ -111,9 +114,12 @@
         <div class="card">
             <h3>📜 Historial y Excel</h3>
             <div style="background:#eee; padding:15px; border-radius:8px; margin-bottom:15px;">
-                <label><b>Seleccionar Fecha para Excel:</b></label>
-                <input type="date" id="fecha-excel-unica" class="search-box" style="margin-top:10px;">
-                <button class="btn btn-green btn-sm" onclick="exportarExcelVentas()">📊 Descargar Reporte de este día</button>
+                <p style="margin:0 0 10px 0; font-weight:bold;">Reporte Excel (DD/MM/YYYY):</p>
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <input type="date" id="fecha-inicio" class="search-box" style="width:155px; margin:0;">
+                    <input type="date" id="fecha-fin" class="search-box" style="width:155px; margin:0;">
+                    <button class="btn btn-green btn-sm" onclick="exportarExcelVentas()">📊 Descargar Reporte</button>
+                </div>
             </div>
             <div id="lista-historial"></div>
             <button class="btn btn-red" onclick="resetFacturas()" style="margin-top:20px;">Borrar Historial</button>
@@ -130,8 +136,20 @@
         </div>
     </div>
 
-    <div id="modal-cli" class="modal" onclick="cerrarModalCli()"><div class="modal-content" onclick="event.stopPropagation()"><h3>Clientes</h3><div id="m-cli-list"></div></div></div>
-    <div id="modal-prod" class="modal" onclick="cerrarModalProd()"><div class="modal-content" onclick="event.stopPropagation()"><h3>Productos</h3><div id="m-prod-list"></div></div></div>
+    <div id="modal-cli" class="modal" onclick="cerrarModalCli()"><div class="modal-content" onclick="event.stopPropagation()">
+        <h3>Seleccionar Cliente</h3>
+        <input type="text" id="search-cli-modal" class="search-box" placeholder="Buscar cliente..." oninput="filtrarCliModal()">
+        <div id="m-cli-list"></div>
+        <button class="btn" onclick="cerrarModalCli()">Cerrar</button>
+    </div></div>
+
+    <div id="modal-prod" class="modal" onclick="cerrarModalProd()"><div class="modal-content" onclick="event.stopPropagation()">
+        <h3>Añadir Producto</h3>
+        <input type="text" id="search-prod-modal" class="search-box" placeholder="Buscar producto..." oninput="filtrarProdModal()">
+        <div id="m-prod-list"></div>
+        <button class="btn" onclick="cerrarModalProd()">Cerrar</button>
+    </div></div>
+    
     <div id="print-area-clean" style="display:none;"></div>
 
 <script>
@@ -141,6 +159,7 @@
     let nro = parseInt(localStorage.getItem('pos_nro')) || 1;
     let config = JSON.parse(localStorage.getItem('pos_cfg')) || {n:'MERCAFACIL', d:'', t:''};
     let clienteActual = { n: 'Ocasional', t: '---', d: '---', c: '---' };
+    
     let editIdxCli = null, editIdxProd = null, facturaEnEdicionIdx = null;
 
     window.onload = () => {
@@ -164,10 +183,10 @@
         localStorage.setItem('pos_cfg', JSON.stringify(config));
     }
 
-    // --- CLIENTES CON EDICIÓN FUNCIONAL ---
+    // --- GESTIÓN CLIENTES ---
     function guardarCliente() {
         const n=document.getElementById('cli-n').value, t=document.getElementById('cli-t').value, d=document.getElementById('cli-d').value, c=document.getElementById('cli-c').value;
-        if(!n) return alert("Nombre obligatorio");
+        if(!n) return alert("Nombre Requerido");
         if(editIdxCli !== null) db_cli[editIdxCli] = {n,t,d,c};
         else db_cli.push({n,t,d,c});
         localStorage.setItem('pos_clis', JSON.stringify(db_cli));
@@ -182,7 +201,7 @@
         showSection('clientes');
     }
 
-    // --- PRODUCTOS CON EDICIÓN FUNCIONAL ---
+    // --- GESTIÓN PRODUCTOS ---
     function guardarProducto() {
         const n=document.getElementById('p-n').value, m=document.getElementById('p-m').value, p=document.getElementById('p-p').value;
         if(!n || !p) return;
@@ -200,48 +219,66 @@
         showSection('productos');
     }
 
-    // --- EXCEL CORREGIDO (UN SOLO DÍA) ---
-    function exportarExcelVentas() {
-        const fechaBusqueda = document.getElementById('fecha-excel-unica').value;
-        if(!fechaBusqueda) return alert("Selecciona una fecha");
+    // --- BUSCADORES ---
+    function filtrarCliModal() {
+        const val = document.getElementById('search-cli-modal').value.toLowerCase();
+        document.getElementById('m-cli-list').innerHTML = db_cli.filter(c => c.n.toLowerCase().includes(val)).map(c => `<div onclick="setCli('${c.n}','${c.t}','${c.d}','${c.c}')" style="padding:15px; border-bottom:1px solid #eee; cursor:pointer;"><b>${c.n}</b><br><small>${c.t}</small></div>`).join('');
+    }
+    function filtrarProdModal() {
+        const val = document.getElementById('search-prod-modal').value.toLowerCase();
+        document.getElementById('m-prod-list').innerHTML = db_prod.map((p, i) => {
+            if(!p.n.toLowerCase().includes(val)) return '';
+            return `<div onclick="addVentaByIndex(${i})" style="padding:15px; border-bottom:1px solid #eee; cursor:pointer;"><b>${p.n}</b> (${p.m}) - $${p.p}</div>`;
+        }).join('');
+    }
 
-        // Convertimos la fecha del calendario (YYYY-MM-DD) a lo que hay en el historial (D/M/YYYY)
-        const partes = fechaBusqueda.split('-'); 
-        const d_buscar = parseInt(partes[2]);
-        const m_buscar = parseInt(partes[1]);
-        const y_buscar = parseInt(partes[0]);
+    // --- EXCEL (FORMATO COLOMBIA) ---
+    function exportarExcelVentas() {
+        const inicio = document.getElementById('fecha-inicio').value;
+        const fin = document.getElementById('fecha-fin').value;
+        if(!inicio || !fin) return alert("Selecciona el rango de fechas");
 
         const filtradas = db_hist.filter(h => {
-            const fHist = h.f.split(',')[0].split('/');
-            // Verificamos formato Día/Mes/Año o Mes/Día/Año según navegador
-            let d_h, m_h, y_h;
-            if(fHist[2].length === 4) { [d_h, m_h, y_h] = fHist; } else { [m_h, d_h, y_h] = fHist; }
-            return parseInt(d_h) === d_buscar && parseInt(m_h) === m_buscar && parseInt(y_h) === y_buscar;
+            const p = h.f.split(',')[0].split('/');
+            let d, m, y;
+            if(p[2].length === 4) { [m, d, y] = p; } else { [d, m, y] = p; }
+            const fIso = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            return fIso >= inicio && fIso <= fin;
         });
 
-        if(filtradas.length === 0) return alert("No hay ventas para este día exacto");
+        if(filtradas.length === 0) return alert("Sin ventas en ese rango");
 
         let totalR = 0;
         const data = filtradas.flatMap(v => {
             totalR += parseFloat(v.t.replace(/\./g, '').replace(',', '.'));
             return v.items.map(it => ({
-                "Factura": v.n, "Fecha": v.f, "Cliente": v.c, "Ciudad": v.cciu || '---', "Producto": it.n, "Cant": it.q, "V.Unit": it.u, "Subtotal": it.s, "Total Fac": v.t
+                "Factura": v.n, "Fecha": v.f, "Cliente": v.c, "Ciudad": v.cciu || '---', "Producto": it.n, "U.M": it.m, "Cant": it.q, "V.Unit": it.u, "Subtotal": it.s, "Total Fac": v.t
             }));
         });
-        data.push({}, { "Factura": "TOTAL VENDIDO DEL DÍA", "Total Fac": totalR.toLocaleString('es-CO') });
+        data.push({}, { "Factura": "TOTAL VENDIDO", "Total Fac": totalR.toLocaleString('es-CO') });
         const ws = XLSX.utils.json_to_sheet(data);
         const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Ventas");
-        XLSX.writeFile(wb, `Reporte_Ventas_${fechaBusqueda}.xlsx`);
+        XLSX.writeFile(wb, `Reporte_Ventas.xlsx`);
     }
 
-    // --- RESTO DE FUNCIONES (CORREGIDAS) ---
+    // --- RENDERIZADO GENERAL ---
     function renderTodo() {
-        document.getElementById('lista-productos-base').innerHTML = db_prod.map((p, i) => `<div class="list-item"><span><b>${p.n}</b> (${p.m})</span> <div><button class="btn-sm btn-blue" onclick="preEditProd(${i})">✎</button> <button class="btn-sm btn-red" onclick="db_prod.splice(${i},1);localStorage.setItem('pos_prods',JSON.stringify(db_prod));renderTodo()">X</button></div></div>`).join('');
-        document.getElementById('lista-clientes-base').innerHTML = db_cli.map((c, i) => `<div class="list-item"><span><b>${c.n}</b> - ${c.t} (${c.d}, ${c.c || '---'})</span> <div><button class="btn-sm btn-blue" onclick="preEditCli(${i})">✎</button> <button class="btn-sm btn-red" onclick="db_cli.splice(${i},1);localStorage.setItem('pos_clis',JSON.stringify(db_cli));renderTodo()">X</button></div></div>`).join('');
+        const sP = (document.getElementById('search-prod-list') || {value:''}).value.toLowerCase();
+        document.getElementById('lista-productos-base').innerHTML = db_prod.map((p, i) => {
+            if(!p.n.toLowerCase().includes(sP)) return '';
+            return `<div class="list-item"><span><b>${p.n}</b> (${p.m}) - $${p.p}</span> <div><button class="btn-sm btn-blue" onclick="preEditProd(${i})">✎</button> <button class="btn-sm btn-red" onclick="db_prod.splice(${i},1);localStorage.setItem('pos_prods',JSON.stringify(db_prod));renderTodo()">X</button></div></div>`;
+        }).join('');
+
+        const sC = (document.getElementById('search-cli-list') || {value:''}).value.toLowerCase();
+        document.getElementById('lista-clientes-base').innerHTML = db_cli.map((c, i) => {
+            if(!c.n.toLowerCase().includes(sC)) return '';
+            return `<div class="list-item"><span><b>${c.n}</b> - ${c.t} (${c.d}, ${c.c || '---'})</span> <div><button class="btn-sm btn-blue" onclick="preEditCli(${i})">✎</button> <button class="btn-sm btn-red" onclick="db_cli.splice(${i},1);localStorage.setItem('pos_clis',JSON.stringify(db_cli));renderTodo()">X</button></div></div>`;
+        }).join('');
+
         document.getElementById('lista-historial').innerHTML = db_hist.map((h, i) => `
             <div class="card" style="border-left:5px solid var(--accent);">
                 <b>Fac #${h.n}</b> | ${h.f}<br><small>${h.c} - ${h.cciu || '---'} | Total: $${h.t}</small>
-                <div style="display:flex; gap:5px; margin-top:8px;">
+                <div style="display:flex; gap:5px; margin-top:8px; flex-wrap:wrap;">
                     <button class="btn btn-sm btn-blue" onclick="cargarParaEditar(${i})">✎ Editar</button>
                     <button class="btn btn-sm btn-orange" onclick="duplicarFactura(${i})">📋 Duplicar</button>
                     <button class="btn btn-sm btn-orange" style="background:#555" onclick="reimprimirPDF_Limpio(${i})">PDF</button>
@@ -251,13 +288,28 @@
             </div>`).reverse().join('');
     }
 
+    // --- OPERACIONES DE VENTA ---
     function setCli(n,t,d,c) { 
         clienteActual = { n, t, d, c: c || '---' };
         document.getElementById('disp-cli-nom').innerText = `Cliente: ${n}`;
         document.getElementById('disp-cli-tel').innerText = `Cel: ${t}`;
         document.getElementById('disp-cli-dir').innerText = `Dir: ${d}`;
         document.getElementById('disp-cli-ciu').innerText = `Ciudad: ${c || '---'}`;
-        if(document.getElementById('modal-cli')) cerrarModalCli(); 
+        cerrarModalCli(); 
+    }
+
+    function addVentaByIndex(i) {
+        const p = db_prod[i], row = document.getElementById('cuerpo-venta').insertRow();
+        row.innerHTML = `<td class="v-n">${p.n}</td><td class="v-m">${p.m}</td><td><input type="number" value="1" oninput="calcV()" class="v-q" style="width:40px;"></td><td>$<input type="number" value="${p.p}" oninput="calcV()" class="v-u" style="width:70px;"></td><td>$<span class="v-s">${p.p}</span></td><td onclick="this.parentElement.remove();calcV()">❌</td>`;
+        cerrarModalProd(); calcV();
+    }
+
+    function calcV() {
+        let t = 0; document.querySelectorAll('#cuerpo-venta tr').forEach(r => {
+            const q = r.querySelector('.v-q').value, u = r.querySelector('.v-u').value;
+            const s = q * u; r.querySelector('.v-s').innerText = s.toLocaleString('es-CO'); t += s;
+        });
+        document.getElementById('gran-total').innerText = t.toLocaleString('es-CO');
     }
 
     function finalizarFactura() {
@@ -268,6 +320,21 @@
         if(facturaEnEdicionIdx !== null) db_hist[facturaEnEdicionIdx] = dFac;
         else { db_hist.push(dFac); nro++; localStorage.setItem('pos_nro', nro); }
         localStorage.setItem('pos_hist', JSON.stringify(db_hist)); location.reload();
+    }
+
+    // --- IMPRESIÓN Y BACKUP ---
+    function imprimirFacturaLimpia() {
+        const itemsHTML = Array.from(document.querySelectorAll('#cuerpo-venta tr')).map(r => `<tr><td>${r.querySelector('.v-n').innerText}</td><td>${r.querySelector('.v-m').innerText}</td><td style="text-align:center">${r.querySelector('.v-q').value}</td><td style="text-align:right">$${r.querySelector('.v-s').innerText}</td></tr>`).join('');
+        const content = `<div style="padding:30px;"><h2 style="margin:0">${config.n}</h2><p>${config.d} | ${config.t}</p><hr><div style="display:flex; justify-content:space-between"><span><b>FAC #${document.getElementById('fac-nro').innerText}</b><br>${document.getElementById('fac-fecha').innerText}</span><span style="text-align:right"><b>Cliente:</b> ${clienteActual.n}<br>${clienteActual.d} - ${clienteActual.c}</span></div><table style="width:100%; border-collapse:collapse; margin-top:20px;"><thead style="background:#eee"><tr><th>Prod</th><th>U.M</th><th>Cant</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>${itemsHTML}</tbody></table><div style="text-align:right; margin-top:20px; font-size:20px;"><b>TOTAL: $${document.getElementById('gran-total').innerText}</b></div></div>`;
+        const area = document.getElementById('print-area-clean'); area.innerHTML = content; area.style.display = 'block';
+        html2pdf().from(area).save().then(()=> area.style.display = 'none');
+    }
+
+    function reimprimirPDF_Limpio(idx) {
+        const h = db_hist[idx];
+        const content = `<div style="padding:30px;"><h2 style="margin:0">${config.n}</h2><p>${config.d} | ${config.t}</p><hr><div style="display:flex; justify-content:space-between"><span><b>FAC #${h.n}</b><br>${h.f}</span><span style="text-align:right"><b>Cliente:</b> ${h.c}<br>${h.cdir} - ${h.cciu || '---'}</span></div><table style="width:100%; border-collapse:collapse; margin-top:20px;"><thead style="background:#eee"><tr><th>Prod</th><th>U.M</th><th>Cant</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>${h.items.map(it => `<tr><td>${it.n}</td><td>${it.m}</td><td style="text-align:center">${it.q}</td><td style="text-align:right">$${it.s}</td></tr>`).join('')}</tbody></table><div style="text-align:right; margin-top:20px; font-size:20px;"><b>TOTAL: $${h.t}</b></div></div>`;
+        const area = document.getElementById('print-area-clean'); area.innerHTML = content; area.style.display = 'block';
+        html2pdf().from(area).save().then(()=> area.style.display = 'none');
     }
 
     function cargarParaEditar(idx) {
@@ -298,38 +365,10 @@
         window.open(`https://wa.me/?text=${encodeURIComponent(m)}`, '_blank');
     }
 
-    function calcV() {
-        let t = 0; document.querySelectorAll('#cuerpo-venta tr').forEach(r => {
-            const q = r.querySelector('.v-q').value, u = r.querySelector('.v-u').value;
-            const s = q * u; r.querySelector('.v-s').innerText = s.toLocaleString('es-CO'); t += s;
-        });
-        document.getElementById('gran-total').innerText = t.toLocaleString('es-CO');
-    }
-
-    function abrirModalCli() { document.getElementById('modal-cli').style.display='block'; document.getElementById('m-cli-list').innerHTML = db_cli.map(c => `<div onclick="setCli('${c.n}','${c.t}','${c.d}','${c.c}')" style="padding:10px; border-bottom:1px solid #eee; cursor:pointer;">${c.n}</div>`).join(''); }
-    function abrirModalProd() { document.getElementById('modal-prod').style.display='block'; document.getElementById('m-prod-list').innerHTML = db_prod.map((p,i) => `<div onclick="addVentaByIndex(${i})" style="padding:10px; border-bottom:1px solid #eee; cursor:pointer;">${p.n}</div>`).join(''); }
-    function addVentaByIndex(i) {
-        const p = db_prod[i], row = document.getElementById('cuerpo-venta').insertRow();
-        row.innerHTML = `<td class="v-n">${p.n}</td><td class="v-m">${p.m}</td><td><input type="number" value="1" oninput="calcV()" class="v-q" style="width:40px;"></td><td>$<input type="number" value="${p.p}" oninput="calcV()" class="v-u" style="width:70px;"></td><td>$<span class="v-s">${p.p}</span></td><td onclick="this.parentElement.remove();calcV()">❌</td>`;
-        cerrarModalProd(); calcV();
-    }
+    function abrirModalCli() { document.getElementById('modal-cli').style.display='block'; filtrarCliModal(); }
+    function abrirModalProd() { document.getElementById('modal-prod').style.display='block'; filtrarProdModal(); }
     function cerrarModalCli() { document.getElementById('modal-cli').style.display='none'; }
     function cerrarModalProd() { document.getElementById('modal-prod').style.display='none'; }
-
-    function imprimirFacturaLimpia() {
-        const itemsHTML = Array.from(document.querySelectorAll('#cuerpo-venta tr')).map(r => `<tr><td>${r.querySelector('.v-n').innerText}</td><td>${r.querySelector('.v-m').innerText}</td><td style="text-align:center">${r.querySelector('.v-q').value}</td><td style="text-align:right">$${r.querySelector('.v-s').innerText}</td></tr>`).join('');
-        const content = `<div style="padding:30px; font-family: sans-serif;"><h2 style="margin:0">${config.n}</h2><p>${config.d} | ${config.t}</p><hr><div style="display:flex; justify-content:space-between"><span><b>FAC #${document.getElementById('fac-nro').innerText}</b><br>${document.getElementById('fac-fecha').innerText}</span><span style="text-align:right"><b>Cliente:</b> ${clienteActual.n}<br>${clienteActual.d} - ${clienteActual.c}</span></div><table style="width:100%; border-collapse:collapse; margin-top:20px;"><thead style="background:#eee"><tr><th>Prod</th><th>U.M</th><th>Cant</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>${itemsHTML}</tbody></table><div style="text-align:right; margin-top:20px; font-size:20px;"><b>TOTAL: $${document.getElementById('gran-total').innerText}</b></div></div>`;
-        const area = document.getElementById('print-area-clean'); area.innerHTML = content; area.style.display = 'block';
-        html2pdf().from(area).save().then(()=> area.style.display = 'none');
-    }
-
-    function reimprimirPDF_Limpio(idx) {
-        const h = db_hist[idx];
-        const content = `<div style="padding:30px; font-family: sans-serif;"><h2 style="margin:0">${config.n}</h2><p>${config.d} | ${config.t}</p><hr><div style="display:flex; justify-content:space-between"><span><b>FAC #${h.n}</b><br>${h.f}</span><span style="text-align:right"><b>Cliente:</b> ${h.c}<br>${h.cdir} - ${h.cciu || '---'}</span></div><table style="width:100%; border-collapse:collapse; margin-top:20px;"><thead style="background:#eee"><tr><th>Prod</th><th>U.M</th><th>Cant</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>${h.items.map(it => `<tr><td>${it.n}</td><td>${it.m}</td><td style="text-align:center">${it.q}</td><td style="text-align:right">$${it.s}</td></tr>`).join('')}</tbody></table><div style="text-align:right; margin-top:20px; font-size:20px;"><b>TOTAL: $${h.t}</b></div></div>`;
-        const area = document.getElementById('print-area-clean'); area.innerHTML = content; area.style.display = 'block';
-        html2pdf().from(area).save().then(()=> area.style.display = 'none');
-    }
-
     function exportarBackup() { const blob = new Blob([JSON.stringify({p:db_prod, c:db_cli, h:db_hist, n:nro, cf:config})], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = "Backup.json"; a.click(); }
     function importarBackup() { const f = document.getElementById('importFile').files[0]; if(!f) return; const r = new FileReader(); r.onload = (e) => { const d = JSON.parse(e.target.result); localStorage.setItem('pos_prods', JSON.stringify(d.p)); localStorage.setItem('pos_clis', JSON.stringify(d.c)); localStorage.setItem('pos_hist', JSON.stringify(d.h)); localStorage.setItem('pos_nro', d.n); localStorage.setItem('pos_cfg', JSON.stringify(d.cf)); location.reload(); }; r.readAsText(f); }
     function resetFacturas() { if(confirm("¿Borrar historial?")) { localStorage.setItem('pos_hist','[]'); location.reload(); } }
